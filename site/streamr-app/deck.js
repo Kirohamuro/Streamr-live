@@ -12,7 +12,8 @@
 	}
 
 	var frame = $("program");
-	var sources = []; // { id: streamID, uuid: connection, label, muted } in the order they joined
+	var sources = []; // { id: streamID, uuid: connection, label, muted, waiting } in the order they joined
+	var letIn = {}; // stream IDs that may go on air; a phone that reconnects keeps its ID
 	var ready = false; // the frame has answered, so commands will be heard
 	var lastLayout = "";
 	var state = {
@@ -74,6 +75,7 @@
 		state.room = room;
 		state.onAir = [];
 		sources = [];
+		letIn = {};
 		lastLayout = "";
 		sizedFor = "";
 		ready = false;
@@ -136,7 +138,9 @@
 				known.label = live[id].label;
 				known.uuid = live[id].uuid;
 			} else {
-				sources.push({ id: id, uuid: live[id].uuid, label: live[id].label, muted: false });
+				// Anyone with the QR code can join. During a show, nobody new goes on air unasked.
+				letIn[id] = letIn[id] || !wantFullSize;
+				sources.push({ id: id, uuid: live[id].uuid, label: live[id].label, muted: false, waiting: !letIn[id] });
 			}
 		});
 		apply();
@@ -158,11 +162,21 @@
 				ids.push(s.id);
 			}
 		});
-		state.onAir = ids;
+		// Waiting cameras go last, where they only ever get the hidden box.
+		state.onAir = ids.filter(allowed).concat(
+			ids.filter(function (id) {
+				return !allowed(id);
+			})
+		);
+	}
+
+	function allowed(id) {
+		var source = find(id);
+		return !!source && !source.waiting;
 	}
 
 	function visibleIds() {
-		return state.onAir.slice(0, PRESETS[state.preset].length);
+		return state.onAir.slice(0, PRESETS[state.preset].length).filter(allowed);
 	}
 
 	function apply() {
@@ -174,7 +188,7 @@
 		var boxes = PRESETS[state.preset];
 		var layout = {};
 		state.onAir.forEach(function (id, i) {
-			var box = boxes[i] || standbyBox(boxes[0]);
+			var box = (allowed(id) && boxes[i]) || standbyBox(boxes[0]);
 			layout[id] = { x: box.x, y: box.y, w: box.w, h: box.h, z: box.z, cover: state.fill };
 		});
 		var key = JSON.stringify(layout);
@@ -193,7 +207,7 @@
 		var onAir = visibleIds();
 		return sources
 			.filter(function (s) {
-				return !s.muted && (!state.follow || onAir.indexOf(s.id) !== -1);
+				return !s.muted && !s.waiting && (!state.follow || onAir.indexOf(s.id) !== -1);
 			})
 			.map(function (s) {
 				return s.id;
@@ -262,11 +276,14 @@
 	}
 
 	function step(by) {
-		if (sources.length < 2) {
+		var list = sources.filter(function (s) {
+			return !s.waiting;
+		});
+		if (list.length < 2) {
 			return;
 		}
-		var at = sources.indexOf(find(state.onAir[0]));
-		cutTo(sources[(at + by + sources.length) % sources.length].id);
+		var at = list.indexOf(find(state.onAir[0]));
+		cutTo(list[(at + by + list.length) % list.length].id);
 	}
 
 	function solo(id) {
@@ -305,6 +322,20 @@
 			var place = onAir.indexOf(s.id);
 			var card = document.createElement("div");
 			card.className = "source" + (place === 0 ? " main" : place > 0 ? " live" : "");
+
+			if (s.waiting) {
+				var ask = button("key cut", "Let in " + name, "Let in " + name, function () {
+					s.waiting = false;
+					letIn[s.id] = true;
+					apply();
+				});
+				var why = document.createElement("small");
+				why.textContent = "Joined during the show. Not on air";
+				ask.appendChild(why);
+				card.appendChild(ask);
+				list.appendChild(card);
+				return;
+			}
 
 			var cut = button("key cut", name, "Cut to " + name, function () {
 				cutTo(s.id);

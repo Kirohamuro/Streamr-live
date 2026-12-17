@@ -20,8 +20,8 @@ webrtcLocalUDPAddress: :8189
 webrtcIPsFromInterfaces: no
 # Change to this machine's Tailscale IP: run "tailscale ip -4".
 webrtcAdditionalHosts: ["100.x.y.z"]
-# Change to your Streamr address.
-webrtcAllowOrigins: ["https://YOUR-PROJECT.pages.dev"]
+# The only page allowed to send here. Change it if you host Streamr yourself.
+webrtcAllowOrigins: ["https://streamr-live.vercel.app"]
 
 authInternalUsers:
   - user: studio

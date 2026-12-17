@@ -21,7 +21,7 @@ bash tools/serve.sh   # build, then open http://localhost:8080/streamr.html
 bash tests/run.sh     # browser test with three simulated phones
 ```
 
-To host it on Cloudflare Pages: framework preset **None**, build command `bash tools/build.sh`, output directory `dist`.
+To host it on Vercel, import the repository and change nothing. On Cloudflare Pages: framework preset **None**, build command `bash tools/build.sh`, output directory `dist`.
 
 ## How it fits together
 

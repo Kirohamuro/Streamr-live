@@ -25,6 +25,15 @@ def check(name, ok, seen=""):
         failures.append(name)
 
 
+def until(page, test, timeout=30000):
+    """Playwright's own wait_for_function needs eval, which the site's security policy blocks."""
+    for _ in range(timeout // 200):
+        if page.evaluate(test):
+            return
+        page.wait_for_timeout(200)
+    raise TimeoutError(test)
+
+
 def get(path):
     return urllib.request.urlopen("http://127.0.0.1:8890" + path).read()
 
@@ -71,16 +80,17 @@ with sync_playwright() as p:
     read = page.evaluate("""() => { const c = document.querySelector('#qr canvas');
         const d = c.getContext('2d').getImageData(0, 0, c.width, c.height); return (jsQR(d.data, d.width, d.height) || {}).data; }""")
     check("QR code holds the phone link", read == link, read)
+    check("the password is never sent to the web host", "password" not in link.split("#")[0] and "password=" in link.split("#")[1], link)
     page.click("#invite [data-close]")
 
     phones = []
     for name in ["Wide", "Close up", "Desk"]:
         phone = context(390, 844).new_page()
         phone.goto(link.replace("label=", "label=" + quote(name)))
-        phone.wait_for_function("!document.getElementById('gowebcam').disabled")
+        until(phone, "!document.getElementById('gowebcam').disabled")
         phone.evaluate("document.getElementById('gowebcam').click()")
         phones.append(phone)
-        page.wait_for_function("n => document.querySelectorAll('.source').length === n", arg=len(phones), timeout=20000)
+        until(page, f"document.querySelectorAll('.source').length === {len(phones)}", 20000)
     page.wait_for_timeout(3000)
 
     def videos():
@@ -159,7 +169,7 @@ with sync_playwright() as p:
     check("a wrong key says so", "refused" in page.inner_text("#liveerror"), page.inner_text("#liveerror"))
     page.fill("#whipkey", "studio:right")
     page.click("#liveform [type=submit]")
-    page.wait_for_function("document.querySelector('#live').textContent.startsWith('Live')", timeout=20000)
+    until(page, "document.querySelector('#live').textContent.startsWith('Live')", 20000)
     check("goes live", True)
     check("the key is not stored", not page.evaluate("JSON.stringify({...localStorage, ...sessionStorage}).includes('studio:right')"))
 
@@ -185,9 +195,25 @@ with sync_playwright() as p:
     end = float(info["format"].get("duration") or 14)
     check("muted cameras are silent in it", loudness(recording, end - 2, 1.5) < -80, loudness(recording, end - 2, 1.5))
 
+    # Someone new joins in the middle of the show
+    page.click("[data-preset=grid]")
+    phones[2].close()
+    until(page, "document.querySelectorAll('.source').length === 2", 40000)
+    late = context(390, 844).new_page()
+    late.goto(link.replace("label=", "label=Stranger"))
+    until(late, "!document.getElementById('gowebcam').disabled")
+    late.evaluate("document.getElementById('gowebcam').click()")
+    until(page, "document.querySelectorAll('.source').length === 3", 20000)
+    page.wait_for_timeout(1500)
+    check("a newcomer during the show waits off air", len(on_air()) == 2 and page.locator("text=Let in Stranger").count() == 1, on_air())
+    page.click("text=Let in Stranger")
+    check("and goes on air once let in", len(on_air()) == 3)
+    page.click("[data-preset=full]")
+    phones[2] = late
+
     get("/drop")
-    page.wait_for_function("document.querySelector('#live').textContent === 'Reconnecting'", timeout=60000)
-    page.wait_for_function("document.querySelector('#live').textContent.startsWith('Live')", timeout=30000)
+    until(page, "document.querySelector('#live').textContent === 'Reconnecting'", 60000)
+    until(page, "document.querySelector('#live').textContent.startsWith('Live')", 30000)
     check("reconnects after the relay drops", json.loads(get("/status"))["total"] == 2, get("/status"))
     page.evaluate("window.confirm = () => true")
     page.click("#live")
@@ -212,10 +238,27 @@ with sync_playwright() as p:
     check("double-tap brings the deck back", not page.evaluate("document.body.classList.contains('clean')"))
 
     phones[0].close()
-    page.wait_for_function("document.querySelectorAll('.source').length === 2", timeout=40000)
+    until(page, "document.querySelectorAll('.source').length === 2", 40000)
     check("a phone that leaves is removed", True)
     check("credit to VDO.Ninja is visible", page.locator("footer a[href*='steveseguin/vdo.ninja']").count() == 1)
     check("no page errors", not [c for c in crashes if "TURN" not in c], crashes)
+
+    # A link or a page made by someone else
+    evil = "/?room=abc&webcam&%s#password=abc"
+    stranger = context(820, 1180).new_page()
+    stranger.goto(SITE + "/")
+    check("the bare address opens the deck", stranger.url.endswith("/streamr.html"), stranger.url)
+    stranger.route("**/outside.js", lambda r: r.fulfill(body="window.hacked=1", content_type="text/javascript", headers={"Access-Control-Allow-Origin": "*"}))
+    stranger.goto(SITE + "/streamr.html")
+    for name, option in [("outside script", "js=" + quote("https://example.com/outside.js", safe="")), ("script inside the link", "base64js=d2luZG93LmhhY2tlZD0x")]:
+        ran = stranger.evaluate("""async (url) => { const f = document.createElement('iframe'); f.src = url; document.body.append(f);
+            await new Promise(r => setTimeout(r, 5000)); const ran = !!f.contentWindow.hacked; const up = !!f.contentWindow.session; f.remove(); return [ran, up]; }""", evil % option)
+        check(f"a link can't run a {name}", ran == [False, True], ran)
+    stranger.goto("http://127.0.0.1:8890/status")
+    stranger.evaluate("url => { const f = document.createElement('iframe'); f.src = url; document.body.append(f); }", SITE + "/streamr.html")
+    stranger.wait_for_timeout(2000)
+    check("another site can't frame the deck", not any(f.url.startswith(SITE) for f in stranger.frames), [f.url for f in stranger.frames])
+    check("other VDO.Ninja pages are not published", stranger.request.get(SITE + "/obs.html").status == 404)
     browser.close()
 
 print(f"\n{len(failures)} failed" if failures else "\nAll passed")

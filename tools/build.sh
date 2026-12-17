@@ -23,6 +23,10 @@ git -C "$src" archive HEAD | tar -x -C dist
 cp -R site/. dist/
 cp UPSTREAM dist/streamr-app/UPSTREAM.txt
 
+# VDO.Ninja ships about 70 other pages (tools, demos, sign-in). Streamr uses none of them, and
+# every page on our address is one more way in.
+find dist -name '*.html' ! -path dist/index.html ! -path dist/streamr.html -delete
+
 # Cloudflare Pages refuses files over 25 MiB. Streamr uses none of them.
 find dist -type f -size +25M -print -delete | sed 's/^/Left out, over 25 MiB: /'
 

@@ -19,7 +19,9 @@
 		return out;
 	}
 
-	function buildUrl(params, extra) {
+	// The password goes after the #, which browsers never send to a server, so it stays out of
+	// the host's logs. Upstream reads options from there too.
+	function buildUrl(room, params, extra) {
 		// "./" is upstream's index.html, on this same site.
 		var url = new URL("./", window.location.href);
 		[params, extra || {}].forEach(function (set) {
@@ -27,6 +29,8 @@
 				url.searchParams.set(key, set[key]);
 			});
 		});
+		url.searchParams.set("room", room.name);
+		url.hash = "password=" + encodeURIComponent(room.password);
 		return url.href;
 	}
 
@@ -37,9 +41,8 @@
 		// QR code works for every phone.
 		phoneUrl: function (room, config) {
 			return buildUrl(
+				room,
 				{
-					room: room.name,
-					password: room.password,
 					webcam: "", // go straight to the camera
 					label: "", // ask for a camera name
 					facing: "environment", // start on the back camera
@@ -54,10 +57,9 @@
 		// scene=1 would stay black until a director page added cameras to it.
 		programUrl: function (room, config) {
 			return buildUrl(
+				room,
 				{
 					scene: 0,
-					room: room.name,
-					password: room.password,
 					cleanoutput: "",
 					mutespeaker: 1, // sound goes through mixer.js instead
 					iframetarget: window.location.origin

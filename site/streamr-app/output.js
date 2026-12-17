@@ -53,7 +53,7 @@
 		}
 		var stamp = new Date(recordedAt - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace("T", " ").replace(":", "-");
 		link.href = URL.createObjectURL(blob);
-		link.download = "Studio " + stamp + (blob.type === "video/mp4" ? ".mp4" : ".webm");
+		link.download = "Streamr " + stamp + (blob.type === "video/mp4" ? ".mp4" : ".webm");
 		$("savesize").textContent = (blob.size / 1048576).toFixed(1) + " MB";
 		$("saved").showModal();
 	}
@@ -139,7 +139,9 @@
 			throw refused;
 		}
 		var resource = reply.headers.get("Location"); // needed to hang up politely
-		session.resource = resource ? new URL(resource, session.address).href : null;
+		resource = resource ? new URL(resource, session.address) : null;
+		// The key goes there again, so it must be the same server.
+		session.resource = resource && resource.origin === new URL(session.address).origin ? resource.href : null;
 		if (live !== session) {
 			hangUp(session); // stopped while connecting
 			return;
@@ -221,6 +223,10 @@
 	$("liveform").addEventListener("submit", function (e) {
 		e.preventDefault();
 		var address = $("whip").value.trim();
+		if (!/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(address)) {
+			say("The relay address must start with https://, or your key could be read on the way.");
+			return;
+		}
 		try {
 			localStorage.setItem(ADDRESS_KEY, address); // the key is never stored
 		} catch (err) {}

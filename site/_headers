@@ -1,5 +1,8 @@
-/streamr
-  Cache-Control: no-cache
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-g+NlvxP7/0jPpRTch/RwUESFdbKzXMsWKCX6oQydzNI=' 'sha256-g04YnRqQzpubGRYDZdAOtVdSKzo/Z+yz33c3P3Cx+Vo=' 'sha256-EDl4UliLmoA1jpEI9r0G+X6R2SaV1ZPeQHji3w3FE1Y=' 'sha256-eHifVI9ZJ84UOQ3zpRgbQ0NOZ/U/70VU+PRg0lh2MKI=' 'sha256-DGq99omA5YjjNlk4oGXCOzNiDpbGq7jkrKU1/p9sDDs='; script-src-attr 'unsafe-inline'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https: wss:; frame-src 'self'; frame-ancestors 'self'; form-action 'self'; base-uri 'none'; object-src 'none'
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
-/streamr-app/*
+  Permissions-Policy: camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=(), usb=(), serial=(), bluetooth=()
+  X-Robots-Tag: noindex
   Cache-Control: no-cache

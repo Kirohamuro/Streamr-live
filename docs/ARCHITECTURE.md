@@ -32,6 +32,14 @@ camera phones ──WebRTC──> VDO.Ninja scene (iframe) ──> mixer.js ─�
 - **The canvas covers the iframe; the iframe stays visible underneath.** The host sees exactly what viewers get. Hiding the iframe would let the browser stop its videos.
 - **What is on air is never saved.** After a reload the settings return, but no graphic does.
 
+## Security
+
+- **Scripts in links are blocked.** VDO.Ninja runs any script named in its `js=` or `base64js=` options when the page is in a frame. On our address such a script could read the room password. `tools/headers.py` writes a Content-Security-Policy that allows only our own files and VDO.Ninja's known inline scripts. After changing `UPSTREAM`, build and run it again.
+- **No other site can frame Streamr,** and only `index.html` and `streamr.html` are published; the build removes VDO.Ninja's other pages.
+- **The room password is after the `#` in links,** so browsers don't send it to the web host.
+- **A phone that joins while recording or live waits off air** until the host taps Let in. Before the show, anyone with the QR code joins at once.
+- **What remains:** anyone with the QR code can also watch the room's cameras. Tap New room after a show. Connections are set up through VDO.Ninja's servers.
+
 ## IFRAME API messages used
 
 Send each in its own `postMessage`: some VDO.Ninja handlers stop after the first command. Reference: `examples/iframeapi.md` upstream.
