@@ -1,0 +1,5 @@
+/streamr
+  Cache-Control: no-cache
+  Referrer-Policy: no-referrer
+/streamr-app/*
+  Cache-Control: no-cache

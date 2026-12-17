@@ -1,0 +1,8 @@
+dist/
+.cache/
+node_modules/
+__pycache__/
+*.env
+*.pem
+.DS_Store
+.claude/settings.local.json

@@ -1,0 +1,43 @@
+# Relay for Streamr: takes the program over WHIP, sends it on as RTMPS.
+# Everything listens on this machine or the private network only.
+logLevel: info
+rtmp: no
+hls: no
+srt: no
+moq: no
+api: no
+metrics: no
+playback: no
+
+# Used only by ffmpeg on this machine.
+rtsp: yes
+rtspTransports: [tcp]
+rtspAddress: 127.0.0.1:8554
+
+webrtc: yes
+webrtcAddress: 127.0.0.1:8889 # Tailscale adds HTTPS in front of this
+webrtcLocalUDPAddress: :8189
+webrtcIPsFromInterfaces: no
+# Change to this machine's Tailscale IP: run "tailscale ip -4".
+webrtcAdditionalHosts: ["100.x.y.z"]
+# Change to your Streamr address.
+webrtcAllowOrigins: ["https://YOUR-PROJECT.pages.dev"]
+
+authInternalUsers:
+  - user: studio
+    pass: "" # comes from MTX_AUTHINTERNALUSERS_0_PASS in output.env; start.sh refuses to run without it
+    permissions:
+      - action: publish
+        path: program
+  - user: any
+    ips: ["127.0.0.1", "::1"]
+    permissions:
+      - action: read
+        path: program
+
+paths:
+  program:
+    # Re-encoded on purpose: YouTube and Facebook want AAC sound, a steady size and a
+    # keyframe every 2 seconds, and WebRTC guarantees none of these.
+    runOnAvailable: sh ./push.sh
+    runOnAvailableRestart: yes

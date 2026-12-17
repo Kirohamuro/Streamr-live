@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only
+     Streamr, a touch deck built on VDO.Ninja (c) Steve Seguin. Not an official VDO.Ninja product. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Streamr</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#39434d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Streamr">
+<link rel="stylesheet" href="./streamr-app/streamr.css">
+</head>
+<body>
+<div id="desk" inert>
+	<main class="monitor">
+		<iframe id="program" title="Cameras" tabindex="-1" allow="autoplay; fullscreen; screen-wake-lock; picture-in-picture"></iframe>
+		<canvas id="picture" width="1280" height="720" aria-label="Program picture"></canvas>
+		<button id="shield" type="button" aria-label="Swipe to cut between cameras, double-tap to bring the deck back"></button>
+	</main>
+
+	<section class="deck" aria-label="Switcher">
+		<div class="row">
+			<button id="record" class="key" type="button">Record</button>
+			<button id="live" class="key" type="button">Go live</button>
+		</div>
+		<p id="onairnote" class="alert" hidden>A break slide is on air. <button id="endslide" class="key" type="button">Back to cameras</button></p>
+		<div class="tabs" role="tablist" aria-label="Controls">
+			<button type="button" role="tab" data-tab="cameras" aria-controls="cameras" aria-selected="true">Cameras</button>
+			<button type="button" role="tab" data-tab="graphics" aria-controls="graphics" aria-selected="false">Graphics</button>
+		</div>
+		<div id="cameras" class="panel" role="tabpanel">
+		<div id="empty">
+			<p>No cameras yet. Scan the code with each phone.</p>
+			<button class="key" type="button" data-invite>Show QR code</button>
+		</div>
+		<div id="sources" aria-label="Cameras"></div>
+
+		<div class="row" role="group" aria-label="Layout">
+			<button class="key preset" type="button" data-preset="full"><i class="d full"><b></b></i>Full</button>
+			<button class="key preset" type="button" data-preset="split"><i class="d split"><b></b><b></b></i>Split</button>
+			<button class="key preset" type="button" data-preset="pip"><i class="d pip"><b></b><b></b></i>Inset</button>
+			<button class="key preset" type="button" data-preset="grid"><i class="d grid"><b></b><b></b><b></b></i>Three</button>
+		</div>
+		<div class="row">
+			<button id="fit" class="key" type="button">Fill frame</button>
+			<button id="follow" class="key" type="button">Sound follows cut</button>
+			<button id="sound" class="key" type="button" aria-pressed="true">Speaker</button>
+			<button id="clean" class="key" type="button">Clean view</button>
+			<button class="key" type="button" data-invite>Add phone</button>
+		</div>
+		</div>
+		<div id="graphics" class="panel" role="tabpanel" hidden></div>
+		<footer>
+			<span id="awake" role="status"></span>
+			<span>Built on <a href="https://github.com/steveseguin/vdo.ninja" target="_blank" rel="noopener">VDO.Ninja</a> by Steve Seguin</span>
+			<a data-source hidden target="_blank" rel="noopener">Get the source code</a>
+			<button type="button" class="link" data-about>Licence</button>
+		</footer>
+	</section>
+</div>
+
+<div id="gate">
+	<div>
+		<h1>Streamr</h1>
+		<button id="start" class="key" type="button">Tap to start studio audio</button>
+		<p>Safari needs one tap before it plays sound from your cameras.</p>
+		<p class="fine">Built on VDO.Ninja by Steve Seguin. <button type="button" class="link" data-about>Licence and source</button></p>
+	</div>
+</div>
+
+<dialog id="invite" aria-labelledby="invite-title">
+	<h2 id="invite-title">Add a phone</h2>
+	<div id="qr"></div>
+	<p>Scan with the phone's camera, name it, allow camera and microphone, then press Start. The same code works for every phone.</p>
+	<p class="fine">Anyone with this code can join the room.</p>
+	<div class="row">
+		<button id="copy" class="key" type="button">Copy link</button>
+		<button id="newroom" class="key" type="button">New room</button>
+		<button class="key" type="button" data-close>Done</button>
+	</div>
+</dialog>
+
+<dialog id="cleanhelp" aria-labelledby="clean-title">
+	<h2 id="clean-title">Clean view</h2>
+	<p>Hides the deck on this screen, for AirPlay or HDMI. You don't need it to record or go live.</p>
+	<p><strong>Swipe left or right</strong> to cut to the next or previous camera.<br><strong>Double-tap</strong> to bring the deck back.</p>
+	<p class="fine">Turn on Do Not Disturb first, or notifications show on that screen.</p>
+	<div class="row">
+		<button id="goclean" class="key" type="button">Hide the deck</button>
+		<button class="key" type="button" data-close>Cancel</button>
+	</div>
+</dialog>
+
+<dialog id="golive" aria-labelledby="live-title">
+	<h2 id="live-title">Go live</h2>
+	<form id="liveform">
+		<label>Relay address<input id="whip" type="url" required placeholder="https://" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="url"></label>
+		<label>Relay key<input id="whipkey" type="password" autocomplete="current-password"></label>
+		<p id="liveerror" class="alert" role="alert" hidden></p>
+		<p class="fine">The relay passes your show on to YouTube or Facebook. This page does not save the key.</p>
+		<div class="row">
+			<button class="key" type="submit">Start live stream</button>
+			<button class="key" type="button" data-close>Cancel</button>
+		</div>
+	</form>
+</dialog>
+
+<dialog id="saved" aria-labelledby="saved-title">
+	<h2 id="saved-title">Recording finished</h2>
+	<p>Save it now. It is lost when you close this page or record again.</p>
+	<div class="row">
+		<a id="savefile" class="key">Save recording (<span id="savesize"></span>)</a>
+		<button class="key" type="button" data-close>Done</button>
+	</div>
+</dialog>
+
+<dialog id="form" aria-labelledby="form-title">
+	<h2 id="form-title"></h2>
+	<form id="formbody">
+		<div id="formfields"></div>
+		<div class="row">
+			<button class="key" type="submit">Save</button>
+			<button class="key" type="button" data-close>Cancel</button>
+			<button id="formdelete" class="key" type="button">Delete</button>
+		</div>
+	</form>
+</dialog>
+
+<dialog id="look" aria-labelledby="look-title">
+	<h2 id="look-title">Look</h2>
+	<canvas id="looksample" width="960" height="540" aria-label="Sample of the look"></canvas>
+	<h3>Lower third</h3>
+	<div id="lookstyles" class="row"></div>
+	<h3>Font</h3>
+	<div id="lookfonts" class="row"></div>
+	<h3>Colour</h3>
+	<div id="lookcolours" class="row"></div>
+	<label>Your own colour<input id="lookcustom" type="color"></label>
+	<button class="key" type="button" data-close>Done</button>
+</dialog>
+
+<dialog id="about" aria-labelledby="about-title">
+	<h2 id="about-title">Licence and source</h2>
+	<p>Streamr is a modified version of <a href="https://github.com/steveseguin/vdo.ninja" target="_blank" rel="noopener">VDO.Ninja</a>, copyright &copy; 2020&ndash;2026 Steve Seguin. It is not affiliated with or endorsed by VDO.Ninja.</p>
+	<p>It is free software under the <a href="./LICENSE" target="_blank">GNU Affero General Public License, version 3 only</a>, and comes with no warranty. See also the <a href="./LICENCE.md" target="_blank">upstream licensing notice</a>.</p>
+	<p><a data-source hidden target="_blank" rel="noopener">Get the source code for this version</a></p>
+	<p id="nosource" class="alert" hidden>The source link is missing. Set sourceUrl in streamr-app/config.js before sharing this site.</p>
+	<p class="fine">QR codes: qrcode.js, copyright &copy; 2012 davidshimjs, MIT License.</p>
+	<button class="key" type="button" data-close>Close</button>
+</dialog>
+
+<script src="./thirdparty/qrcode.min.js"></script>
+<script src="./streamr-app/config.js"></script>
+<script src="./streamr-app/qr-helper.js"></script>
+<script src="./streamr-app/wakelock-helper.js"></script>
+<script src="./streamr-app/deck.js"></script>
+<script src="./streamr-app/render.js"></script>
+<script src="./streamr-app/mixer.js"></script>
+<script src="./streamr-app/graphics.js"></script>
+<script src="./streamr-app/output.js"></script>
+</body>
+</html>
